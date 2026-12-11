@@ -14,6 +14,7 @@ import unittest
 from pathlib import Path
 
 from stemapp import multipart
+from stemapp.config import ACCEPTED_SUFFIXES
 from support import field_part, file_part, multipart_body
 
 BOUNDARY = "----stemtestboundary9f2c"
@@ -27,7 +28,12 @@ class ParserTestCase(unittest.TestCase):
         self.written: list[Path] = []
 
     def destination(self, field_name: str, client_filename: str) -> Path:
-        path = self.root / f"input{Path(client_filename).suffix}"
+        # Same rule as the server's callback: the client's name only picks a
+        # suffix from the accepted list; it never becomes part of the path.
+        suffix = Path(client_filename).suffix.lower()
+        if suffix not in ACCEPTED_SUFFIXES:
+            raise multipart.MultipartError(f"{suffix} is not accepted")
+        path = self.root / f"input{suffix}"
         self.written.append(path)
         return path
 
